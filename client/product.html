@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Product - CodeShop</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="navbar"></header>
+
+  <main class="container">
+    <nav class="breadcrumb">
+      <a href="index.html">Shop</a> / <span id="crumb-cat">...</span> / <span id="crumb-name">...</span>
+    </nav>
+
+    <div id="product" class="detail">
+      <div class="detail-img card skeleton"></div>
+      <div class="detail-info"><div class="card skeleton" style="height:240px"></div></div>
+    </div>
+
+    <section id="related-section" class="related" hidden>
+      <h2>You may also like</h2>
+      <div id="related" class="grid"></div>
+    </section>
+  </main>
+
+  <footer><div class="container">&copy; <span id="year"></span> CodeShop. Built for the CodeAlpha internship.</div></footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/product.js"></script>
+</body>
+</html>

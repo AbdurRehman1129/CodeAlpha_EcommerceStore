@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CodeShop - Home</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="navbar"></header>
+
+  <section class="hero">
+    <div class="container">
+      <h1>Find something you'll love</h1>
+      <p>Browse our collection of electronics, fashion, home essentials and more.</p>
+      <div class="search-box">
+        <input id="search" type="search" placeholder="Search products..." autocomplete="off">
+      </div>
+    </div>
+  </section>
+
+  <main class="container">
+    <div class="toolbar">
+      <div id="category-pills" class="pills"></div>
+      <div class="filters">
+        <select id="sort" aria-label="Sort products">
+          <option value="newest">Newest</option>
+          <option value="price_asc">Price: low to high</option>
+          <option value="price_desc">Price: high to low</option>
+          <option value="name">Name A-Z</option>
+        </select>
+        <input id="minPrice" type="number" min="0" placeholder="Min $" aria-label="Minimum price">
+        <input id="maxPrice" type="number" min="0" placeholder="Max $" aria-label="Maximum price">
+        <button id="clear" class="btn btn-ghost btn-sm">Clear</button>
+      </div>
+    </div>
+
+    <p id="result-info" class="muted"></p>
+    <div id="grid" class="grid"></div>
+    <div id="pagination" class="pagination"></div>
+  </main>
+
+  <footer><div class="container">&copy; <span id="year"></span> CodeShop. Built for the CodeAlpha internship.</div></footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/products.js"></script>
+</body>
+</html>
