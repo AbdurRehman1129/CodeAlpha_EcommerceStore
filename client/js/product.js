@@ -58,10 +58,11 @@
       qtyInput.value = v;
       return v;
     };
-    document.getElementById('minus').addEventListener('click', () => { qtyInput.value = clamp() - 1; clamp(); });
-    document.getElementById('plus').addEventListener('click', () => { qtyInput.value = clamp() + 1; clamp(); });
+    const bump = () => { qtyInput.classList.remove('bump'); void qtyInput.offsetWidth; qtyInput.classList.add('bump'); };
+    document.getElementById('minus').addEventListener('click', () => { qtyInput.value = clamp() - 1; clamp(); bump(); });
+    document.getElementById('plus').addEventListener('click', () => { qtyInput.value = clamp() + 1; clamp(); bump(); });
     qtyInput.addEventListener('change', clamp);
-    document.getElementById('add').addEventListener('click', () => addToCart(product, clamp()));
+    document.getElementById('add').addEventListener('click', (e) => { if (addToCart(product, clamp())) { flashAdded(e.currentTarget); flyToCart(e.currentTarget); } });
   }
 
   async function loadRelated(product) {

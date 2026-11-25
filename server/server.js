@@ -1,6 +1,7 @@
 require('dotenv').config();
 const dns = require('dns');
-dns.setServers(['8.8.8.8', '1.1.1.1']);
+// Helps some networks resolve MongoDB Atlas (mongodb+srv) addresses
+try { dns.setServers(['8.8.8.8', '1.1.1.1']); } catch (err) { /* ignore */ }
 
 const path = require('path');
 const express = require('express');
@@ -11,10 +12,15 @@ const authRoutes = require('./routes/auth');
 const productRoutes = require('./routes/products');
 const orderRoutes = require('./routes/orders');
 
+if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
+  console.error('Missing MONGO_URI or JWT_SECRET. Copy .env.example to .env and fill in your values.');
+  process.exit(1);
+}
+
 const app = express();
 
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '100kb' }));
 
 app.get('/api/health', (req, res) => {
   res.json({ status: 'ok', time: new Date().toISOString() });
@@ -35,6 +41,7 @@ app.use((req, res) => {
 // Central error handler
 app.use((err, req, res, next) => {
   console.error(err);
+  if (err.type === 'entity.parse.failed') return res.status(400).json({ message: 'Invalid JSON in request body' });
   res.status(err.status || 500).json({ message: err.message || 'Server error' });
 });
 

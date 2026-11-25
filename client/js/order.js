@@ -29,7 +29,8 @@
     const a = o.shippingAddress;
     root.innerHTML =
       (justPlaced
-        ? '<div class="alert success"><strong>Thank you!</strong> Your order has been placed. We&rsquo;ll get it ready for you.</div>'
+        ? '<div class="alert success success-banner"><svg class="check" viewBox="0 0 52 52" aria-hidden="true"><circle class="check-circle" cx="26" cy="26" r="24"/><path class="check-mark" d="M14 27l8 8 16-17"/></svg>' +
+          '<div><strong>Thank you!</strong> Your order has been placed. We&rsquo;ll get it ready for you.</div></div>'
         : '') +
       '<div class="panel">' +
         '<div class="order-head"><h1>Order #' + shortId(o._id) + '</h1>' + statusBadge(o.status) + '</div>' +

@@ -1,7 +1,7 @@
 {
-  "name": "auth-boilerplate",
+  "name": "codeshop-server",
   "version": "1.0.0",
-  "description": "Reusable JWT auth starter for the CodeAlpha projects",
+  "description": "CodeShop - e-commerce store API (CodeAlpha internship)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

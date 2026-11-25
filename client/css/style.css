@@ -25,10 +25,10 @@ body {
   display: flex;
   flex-direction: column;
 }
-main { flex: 1; padding: 24px 0 48px; }
+main { flex: 1; padding-top: 36px; padding-bottom: 72px; }
 a { color: inherit; text-decoration: none; }
 img { max-width: 100%; display: block; }
-.container { width: 100%; max-width: 1150px; margin: 0 auto; padding: 0 20px; }
+.container { width: 100%; max-width: 1150px; margin-left: auto; margin-right: auto; padding-left: 20px; padding-right: 20px; }
 .muted { color: var(--muted); }
 
 /* ---------- Navbar ---------- */
@@ -106,7 +106,7 @@ img { max-width: 100%; display: block; }
 }
 
 /* ---------- Toolbar ---------- */
-.toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+.toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; margin-bottom: 18px; }
 .pills { display: flex; flex-wrap: wrap; gap: 8px; }
 .pill {
   border: 1px solid var(--border);
@@ -130,7 +130,7 @@ img { max-width: 100%; display: block; }
   font-family: inherit;
 }
 .filters input[type="number"] { width: 92px; }
-#result-info { margin-bottom: 16px; font-size: 0.92rem; }
+#result-info { margin-bottom: 20px; min-height: 1.4em; font-size: 0.92rem; }
 
 /* ---------- Product grid / cards ---------- */
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 20px; }
@@ -176,7 +176,7 @@ img { max-width: 100%; display: block; }
 .state.error p { color: var(--danger); }
 
 /* ---------- Pagination ---------- */
-.pagination { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 32px; }
+.pagination { display: flex; align-items: center; justify-content: center; gap: 16px; margin-top: 44px; padding-bottom: 8px; }
 
 /* ---------- Product details ---------- */
 .breadcrumb { font-size: 0.9rem; color: var(--muted); margin-bottom: 18px; }
@@ -197,7 +197,7 @@ img { max-width: 100%; display: block; }
 .qty input { width: 56px; text-align: center; border: none; font-size: 1rem; font-family: inherit; outline: none; -moz-appearance: textfield; }
 .qty input::-webkit-outer-spin-button, .qty input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .back { margin-top: 8px; color: var(--primary); font-weight: 500; }
-.related { margin-top: 44px; }
+.related { margin-top: 52px; }
 .related h2 { margin-bottom: 16px; }
 
 /* ---------- Toasts ---------- */
@@ -218,7 +218,7 @@ img { max-width: 100%; display: block; }
 .toast.error { background: var(--danger); }
 
 /* ---------- Footer ---------- */
-footer { border-top: 1px solid var(--border); background: var(--card); padding: 22px 0; text-align: center; color: var(--muted); font-size: 0.9rem; }
+footer { margin-top: 8px; border-top: 1px solid var(--border); background: var(--card); padding: 22px 0; text-align: center; color: var(--muted); font-size: 0.9rem; }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 768px) {
@@ -393,4 +393,226 @@ td .actions { display: flex; gap: 8px; }
   .line-item { grid-template-columns: 52px 1fr; }
   .line-item img { width: 52px; height: 52px; }
   .line-item .ci-total { grid-column: 2; text-align: left; }
+}
+
+/* =====================================================
+   Polish: focus styles + animations
+   (all motion is switched off for people who prefer reduced motion)
+   ===================================================== */
+:focus-visible { outline: 3px solid #c7d2fe; outline-offset: 2px; border-radius: 6px; }
+.filters select:focus, .filters input:focus, .status-select:focus { outline: 2px solid #c7d2fe; border-color: var(--primary); }
+
+/* ----- keyframes ----- */
+@keyframes fadeUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes popIn { 0% { transform: scale(0.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes drift { 0%, 100% { transform: translate(0, 0) scale(1); } 50% { transform: translate(30px, -22px) scale(1.12); } }
+@keyframes gradientShift { 0% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } 100% { background-position: 0% 50%; } }
+@keyframes slideOutRight { to { opacity: 0; transform: translateX(40px); height: 0; padding: 0; margin: 0; } }
+@keyframes drawStroke { to { stroke-dashoffset: 0; } }
+@keyframes growBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes popDot { 0% { transform: scale(0.4); } 70% { transform: scale(1.25); } 100% { transform: scale(1); } }
+
+/* ----- page + navbar ----- */
+main { animation: fadeUp 0.5s ease backwards; }
+#navbar { transition: box-shadow 0.25s ease; }
+#navbar.scrolled { box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08); }
+.logo { transition: transform 0.2s ease; display: inline-block; }
+.logo:hover { transform: scale(1.04); }
+.nav-links a:not(.btn) { position: relative; transition: color 0.2s; }
+.nav-links a:not(.btn)::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -4px; height: 2px;
+  background: var(--primary); border-radius: 2px;
+  transform: scaleX(0); transform-origin: left; transition: transform 0.25s ease;
+}
+.nav-links a:not(.btn):hover::after { transform: scaleX(1); }
+.badge.pop { animation: popIn 0.4s ease; }
+
+/* ----- hero ----- */
+.hero {
+  position: relative; overflow: hidden;
+  background: linear-gradient(120deg, #4f46e5, #7c3aed, #2563eb, #7c3aed);
+  background-size: 300% 300%;
+  animation: gradientShift 14s ease infinite;
+}
+.hero::before, .hero::after {
+  content: ""; position: absolute; border-radius: 50%; pointer-events: none;
+  background: rgba(255, 255, 255, 0.12); filter: blur(2px);
+  animation: drift 9s ease-in-out infinite;
+}
+.hero::before { width: 260px; height: 260px; left: -70px; top: -90px; }
+.hero::after { width: 200px; height: 200px; right: -50px; bottom: -80px; animation-delay: -4s; }
+.hero .container { position: relative; z-index: 1; }
+.hero h1 { animation: fadeUp 0.7s ease backwards; }
+.hero p { animation: fadeUp 0.7s ease 0.12s backwards; }
+.search-box { animation: fadeUp 0.7s ease 0.24s backwards; }
+.search-box input { transition: box-shadow 0.25s ease, transform 0.25s ease; }
+.search-box input:focus { transform: translateY(-2px) scale(1.01); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28), 0 0 0 4px rgba(255, 255, 255, 0.35); }
+
+/* ----- buttons ----- */
+.btn { position: relative; overflow: hidden; transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.15s, box-shadow 0.2s; }
+.btn:hover:not(:disabled) { transform: translateY(-2px); }
+.btn-primary:hover:not(:disabled) { box-shadow: 0 8px 18px rgba(79, 70, 229, 0.35); }
+.btn:active:not(:disabled) { transform: scale(0.97); }
+.btn-primary::after {
+  content: ""; position: absolute; top: 0; left: -75%; width: 50%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  transform: skewX(-20deg); transition: left 0.6s ease; pointer-events: none;
+}
+.btn-primary:hover:not(:disabled)::after { left: 130%; }
+.btn.is-added, .btn.is-added:hover:not(:disabled) { background: var(--success); animation: popIn 0.35s ease; }
+
+/* ----- pills ----- */
+.pill { transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.15s, box-shadow 0.2s; }
+.pill:hover { transform: translateY(-2px); }
+.pill.active { box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3); }
+
+/* ----- product cards (staggered entrance) ----- */
+.grid > .card:not(.skeleton), .grid > article.card { animation: fadeUp 0.5s ease backwards; }
+.grid > :nth-child(1) { animation-delay: 0.03s; } .grid > :nth-child(2) { animation-delay: 0.08s; }
+.grid > :nth-child(3) { animation-delay: 0.13s; } .grid > :nth-child(4) { animation-delay: 0.18s; }
+.grid > :nth-child(5) { animation-delay: 0.23s; } .grid > :nth-child(6) { animation-delay: 0.28s; }
+.grid > :nth-child(7) { animation-delay: 0.33s; } .grid > :nth-child(8) { animation-delay: 0.38s; }
+.card { transition: transform 0.25s ease, box-shadow 0.25s ease; }
+.card:hover { transform: translateY(-6px); box-shadow: 0 16px 34px rgba(79, 70, 229, 0.16); }
+.card-img { overflow: hidden; }
+.card-img img { transition: transform 0.5s ease; }
+.card:hover .card-img img { transform: scale(1.07); }
+.tag { animation: popIn 0.5s ease 0.3s backwards; }
+.state { animation: fadeUp 0.4s ease backwards; }
+.skeleton:hover { transform: none; box-shadow: none; }
+
+/* ----- product details ----- */
+.detail { animation: fadeUp 0.5s ease backwards; }
+.detail-img img { transition: transform 0.6s ease; }
+.detail-img:hover img { transform: scale(1.05); }
+.qty-btn { transition: background 0.15s, transform 0.1s; }
+.qty-btn:active { transform: scale(0.9); }
+.related { animation: fadeUp 0.5s ease backwards; }
+
+/* ----- cart ----- */
+.enter .cart-item { animation: fadeUp 0.45s ease backwards; }
+.enter .cart-item:nth-child(2) { animation-delay: 0.07s; } .enter .cart-item:nth-child(3) { animation-delay: 0.14s; }
+.enter .cart-item:nth-child(4) { animation-delay: 0.21s; } .enter .cart-item:nth-child(n+5) { animation-delay: 0.28s; }
+.enter .summary { animation: fadeUp 0.5s ease 0.15s backwards; }
+.cart-item { transition: box-shadow 0.2s, transform 0.2s; }
+.cart-item:hover { box-shadow: 0 8px 22px rgba(15, 23, 42, 0.1); }
+.cart-item.removing { animation: slideOutRight 0.26s ease forwards; overflow: hidden; pointer-events: none; }
+.alert { animation: fadeUp 0.3s ease backwards; }
+
+/* ----- forms / auth ----- */
+.auth-card, .panel { animation: fadeUp 0.5s ease backwards; }
+.field input, .field textarea { transition: border-color 0.2s, box-shadow 0.2s; }
+.field input:focus, .field textarea:focus { outline: none; box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15); }
+
+/* ----- orders ----- */
+.order-card { transition: transform 0.2s, box-shadow 0.2s; animation: fadeUp 0.45s ease backwards; }
+.order-card:hover { transform: translateY(-3px); box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12); }
+.order-list > :nth-child(2) { animation-delay: 0.06s; } .order-list > :nth-child(3) { animation-delay: 0.12s; }
+.order-list > :nth-child(4) { animation-delay: 0.18s; } .order-list > :nth-child(n+5) { animation-delay: 0.24s; }
+.step.done::before { animation: popDot 0.45s ease backwards; }
+.step.done::after { transform-origin: left; animation: growBar 0.5s ease backwards; }
+.step:nth-child(2)::before, .step:nth-child(2)::after { animation-delay: 0.25s; }
+.step:nth-child(3)::before, .step:nth-child(3)::after { animation-delay: 0.5s; }
+.step:nth-child(4)::before, .step:nth-child(4)::after { animation-delay: 0.75s; }
+.line-item { animation: fadeIn 0.4s ease backwards; }
+
+/* success banner with drawn checkmark */
+.success-banner { display: flex; align-items: center; gap: 14px; }
+.check { width: 44px; height: 44px; flex: none; }
+.check-circle { fill: none; stroke: #16a34a; stroke-width: 3; stroke-dasharray: 152; stroke-dashoffset: 152; animation: drawStroke 0.7s ease forwards; }
+.check-mark { fill: none; stroke: #16a34a; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: drawStroke 0.4s ease 0.6s forwards; }
+
+/* ----- admin ----- */
+tbody tr { transition: background 0.15s; }
+tbody tr:hover { background: #f8fafc; }
+#product-form-box:not([hidden]) { animation: fadeUp 0.35s ease backwards; }
+
+/* ----- toasts: slide in from the right ----- */
+.toast { transform: translateX(24px); transition: opacity 0.3s ease, transform 0.3s ease; }
+.toast.show { transform: translateX(0); }
+
+/* ----- respect reduced-motion preferences ----- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+  .check-circle, .check-mark { stroke-dashoffset: 0; }
+}
+
+/* =====================================================
+   More motion
+   ===================================================== */
+@keyframes imgIn { from { opacity: 0; transform: scale(1.12); filter: blur(8px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-12deg) scale(1.1); } 40% { transform: rotate(10deg) scale(1.1); } 60% { transform: rotate(-6deg); } 80% { transform: rotate(4deg); } }
+@keyframes ripple { to { transform: scale(1); opacity: 0; } }
+@keyframes bump { 50% { transform: scale(1.25); color: var(--primary); } }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes pulseRing { 0% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0.45); } 100% { box-shadow: 0 0 0 14px rgba(79, 70, 229, 0); } }
+@keyframes blobDrift2 { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-40px, 24px) scale(1.15); } }
+
+/* images fade + un-blur as they appear */
+.card-img img, .detail-img img, .cart-item img, .line-item img, .thumb { animation: imgIn 0.7s ease backwards; }
+
+/* page leave */
+body { transition: opacity 0.18s ease; }
+body.leaving { opacity: 0; }
+
+/* scroll progress bar + back-to-top */
+#scroll-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 100; background: linear-gradient(90deg, #4f46e5, #a855f7, #ec4899); transform: scaleX(0); transform-origin: left; pointer-events: none; }
+#to-top {
+  position: fixed; left: 20px; bottom: 20px; z-index: 90; width: 44px; height: 44px; border-radius: 50%;
+  border: none; background: var(--primary); color: #fff; font-size: 1.25rem; cursor: pointer;
+  box-shadow: 0 8px 20px rgba(79, 70, 229, 0.4);
+  opacity: 0; transform: translateY(20px) scale(0.8); pointer-events: none; transition: opacity 0.3s, transform 0.3s;
+}
+#to-top.show { opacity: 1; transform: none; pointer-events: auto; animation: pulseRing 2.2s ease-out infinite; }
+#to-top:hover { transform: translateY(-3px); }
+
+/* ripple */
+.ripple { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, 0.45); transform: scale(0); animation: ripple 0.6s ease-out forwards; pointer-events: none; }
+.btn-ghost .ripple { background: rgba(79, 70, 229, 0.2); }
+
+/* cart wiggle, quantity bump */
+.cart-link.wiggle { animation: wiggle 0.6s ease; transform-origin: center; }
+.qty input.bump { animation: bump 0.25s ease; }
+
+/* 3D tilt (mouse devices) */
+@media (hover: hover) {
+  .grid > article.card { transform-style: preserve-3d; will-change: transform; }
+  .grid > article.card:hover { transform: perspective(900px) translateY(-6px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform 0.12s ease-out, box-shadow 0.25s; }
+}
+
+/* scroll reveal */
+.reveal { opacity: 0; transform: translateY(26px); transition: opacity 0.7s ease, transform 0.7s ease; }
+.reveal.in { opacity: 1; transform: none; }
+
+/* hero extras */
+.hero .container::before {
+  content: ""; position: absolute; width: 140px; height: 140px; border-radius: 50%; left: 12%; bottom: -60px;
+  background: rgba(255, 255, 255, 0.1); animation: blobDrift2 11s ease-in-out infinite; pointer-events: none;
+}
+.hero h1 { background: linear-gradient(90deg, #fff, #e0e7ff, #fff); background-size: 200% auto; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; animation: fadeUp 0.7s ease backwards, gradientShift 6s linear infinite 0.7s; }
+
+/* empty / error states, logo, primary CTA */
+.state h2 { animation: float 3s ease-in-out infinite; }
+.summary .btn-primary { animation: pulseRing 2.4s ease-out infinite; }
+.logo span { display: inline-block; transition: transform 0.3s ease; }
+.logo:hover span { transform: rotate(-6deg) scale(1.1); }
+
+/* price changes feel alive */
+.price { transition: color 0.2s, transform 0.2s; display: inline-block; }
+.card:hover .price { color: var(--primary); transform: scale(1.06); }
+
+/* status badges + pills gentle entrance */
+.status { animation: popIn 0.4s ease backwards; }
+.pills .pill { animation: fadeUp 0.4s ease backwards; }
+.pills .pill:nth-child(2) { animation-delay: 0.05s; } .pills .pill:nth-child(3) { animation-delay: 0.1s; }
+.pills .pill:nth-child(4) { animation-delay: 0.15s; } .pills .pill:nth-child(5) { animation-delay: 0.2s; }
+.pills .pill:nth-child(n+6) { animation-delay: 0.25s; }
+
+/* table rows slide in */
+tbody tr { animation: fadeIn 0.4s ease backwards; }
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; }
+  .hero h1 { -webkit-text-fill-color: #fff; background: none; }
 }

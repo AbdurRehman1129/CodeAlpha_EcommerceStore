@@ -20,7 +20,7 @@ const restoreStock = (reserved) =>
 router.post('/', protect, async (req, res, next) => {
   const reserved = [];
   try {
-    const { items, shippingAddress, paymentMethod } = req.body;
+    const { items, shippingAddress } = req.body;
 
     if (!Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ message: 'Order must contain at least one item' });
@@ -29,7 +29,8 @@ router.post('/', protect, async (req, res, next) => {
     const requiredFields = ['fullName', 'phone', 'address', 'city'];
     if (
       !shippingAddress ||
-      requiredFields.some((k) => !shippingAddress[k] || !String(shippingAddress[k]).trim())
+      typeof shippingAddress !== 'object' ||
+      requiredFields.some((k) => typeof shippingAddress[k] !== 'string' || !shippingAddress[k].trim())
     ) {
       return res.status(400).json({
         message: 'Shipping address needs fullName, phone, address and city',
@@ -39,8 +40,8 @@ router.post('/', protect, async (req, res, next) => {
     // Merge duplicate products and validate quantities
     const qtyById = new Map();
     for (const item of items) {
-      const qty = Number(item.quantity);
-      if (!mongoose.isValidObjectId(item.productId) || !Number.isInteger(qty) || qty < 1 || qty > 99) {
+      const qty = Number(item && item.quantity);
+      if (!item || !mongoose.isValidObjectId(item.productId) || !Number.isInteger(qty) || qty < 1 || qty > 99) {
         return res.status(400).json({ message: 'Invalid product or quantity in items' });
       }
       const id = String(item.productId);
@@ -86,7 +87,7 @@ router.post('/', protect, async (req, res, next) => {
         city: shippingAddress.city.trim(),
         postalCode: shippingAddress.postalCode ? String(shippingAddress.postalCode).trim() : '',
       },
-      paymentMethod: paymentMethod || 'Cash on Delivery',
+      paymentMethod: 'Cash on Delivery', // the only method offered; never trust the client
       totalPrice: Math.round(total * 100) / 100,
     });
 
@@ -148,8 +149,23 @@ router.put('/:id/status', protect, adminOnly, async (req, res, next) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(404).json({ message: 'Order not found' });
     }
-    const order = await Order.findByIdAndUpdate(req.params.id, { status }, { new: true });
+    const order = await Order.findById(req.params.id);
     if (!order) return res.status(404).json({ message: 'Order not found' });
+
+    if (order.status === status) return res.json({ order });
+
+    // A cancelled order has already given its stock back, so it can't be reopened
+    if (order.status === 'Cancelled') {
+      return res.status(400).json({ message: 'A cancelled order cannot be changed. Ask the customer to place a new order.' });
+    }
+
+    // Cancelling puts the reserved stock back on the shelf
+    if (status === 'Cancelled') {
+      await restoreStock(order.items.map((i) => ({ id: i.product, qty: i.quantity })));
+    }
+
+    order.status = status;
+    await order.save();
     res.json({ order });
   } catch (err) {
     next(err);

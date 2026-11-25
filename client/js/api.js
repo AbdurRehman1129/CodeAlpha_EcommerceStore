@@ -111,8 +111,15 @@ function updateCartBadge() {
   const badge = document.getElementById('cart-badge');
   if (!badge) return;
   const n = cartCount();
+  const changed = badge.textContent !== String(n);
   badge.textContent = n;
   badge.style.display = n ? 'inline-flex' : 'none';
+  if (changed && n) {
+    // restart the little "pop" animation
+    badge.classList.remove('pop');
+    void badge.offsetWidth;
+    badge.classList.add('pop');
+  }
 }
 
 function addToCart(product, qty = 1) {
@@ -194,13 +201,27 @@ function productCardHTML(p) {
   );
 }
 
+// Brief "Added" confirmation on the button that was clicked
+function flashAdded(btn) {
+  if (btn.dataset.busy) return;
+  btn.dataset.busy = '1';
+  const label = btn.textContent;
+  btn.textContent = '\u2713 Added';
+  btn.classList.add('is-added');
+  setTimeout(() => {
+    btn.textContent = label;
+    btn.classList.remove('is-added');
+    delete btn.dataset.busy;
+  }, 1100);
+}
+
 // One click listener per container; lookup(id) must return the product object
 function bindAddToCart(container, lookup) {
   container.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-add]');
     if (!btn) return;
     const product = lookup(btn.dataset.add);
-    if (product) addToCart(product, 1);
+    if (product && addToCart(product, 1)) { flashAdded(btn); flyToCart(btn); }
   });
 }
 
@@ -229,8 +250,145 @@ function renderNavbar() {
   updateCartBadge();
 }
 
+/* ---------- extra motion effects (all skipped when the user prefers reduced motion) ---------- */
+const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// A copy of the product image "flies" into the cart link
+function flyToCart(btn) {
+  if (REDUCED_MOTION || !btn.animate) return;
+  const cartLink = document.querySelector('.cart-link');
+  const card = btn.closest('.card, .detail-info, .cart-item');
+  const scope = card && card.classList.contains('detail-info') ? document.querySelector('.detail-img') : card;
+  const img = scope && scope.querySelector('img');
+  if (!cartLink || !img) return;
+  const from = img.getBoundingClientRect();
+  const to = cartLink.getBoundingClientRect();
+  const ghost = img.cloneNode(false);
+  ghost.removeAttribute('loading');
+  Object.assign(ghost.style, {
+    position: 'fixed', left: from.left + 'px', top: from.top + 'px', width: from.width + 'px', height: from.height + 'px',
+    objectFit: 'cover', borderRadius: '12px', zIndex: 1000, pointerEvents: 'none', margin: 0,
+  });
+  document.body.appendChild(ghost);
+  const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+  const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+  const anim = ghost.animate(
+    [{ transform: 'translate(0,0) scale(1)', opacity: 0.95 }, { transform: 'translate(' + dx + 'px,' + dy + 'px) scale(0.05)', opacity: 0.2 }],
+    { duration: 700, easing: 'cubic-bezier(.5,-0.2,.6,1)' }
+  );
+  anim.onfinish = () => {
+    ghost.remove();
+    cartLink.classList.remove('wiggle');
+    void cartLink.offsetWidth;
+    cartLink.classList.add('wiggle');
+  };
+}
+
+function initEffects() {
+  // Scroll progress bar + back-to-top button
+  const bar = document.createElement('div');
+  bar.id = 'scroll-progress';
+  document.body.appendChild(bar);
+  const top = document.createElement('button');
+  top.id = 'to-top';
+  top.type = 'button';
+  top.setAttribute('aria-label', 'Back to top');
+  top.innerHTML = '&uarr;';
+  top.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  document.body.appendChild(top);
+  const onScroll = () => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.transform = 'scaleX(' + (max > 0 ? Math.min(window.scrollY / max, 1) : 0) + ')';
+    top.classList.toggle('show', window.scrollY > 500);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  if (REDUCED_MOTION) return;
+
+  // Button ripple
+  document.addEventListener('pointerdown', (e) => {
+    const btn = e.target.closest && e.target.closest('.btn:not(:disabled)');
+    if (!btn) return;
+    const r = btn.getBoundingClientRect();
+    const size = Math.max(r.width, r.height) * 2;
+    const dot = document.createElement('span');
+    dot.className = 'ripple';
+    dot.style.cssText = 'width:' + size + 'px;height:' + size + 'px;left:' + (e.clientX - r.left - size / 2) + 'px;top:' + (e.clientY - r.top - size / 2) + 'px';
+    btn.appendChild(dot);
+    setTimeout(() => dot.remove(), 650);
+  });
+
+  // 3D tilt on product cards (mouse only)
+  if (window.matchMedia('(hover: hover)').matches) {
+    document.addEventListener('mousemove', (e) => {
+      const card = e.target.closest && e.target.closest('.grid > article.card');
+      if (!card) return;
+      const r = card.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5;
+      const y = (e.clientY - r.top) / r.height - 0.5;
+      card.style.setProperty('--ry', (x * 7).toFixed(2) + 'deg');
+      card.style.setProperty('--rx', (-y * 7).toFixed(2) + 'deg');
+    });
+    document.addEventListener('mouseout', (e) => {
+      const card = e.target.closest && e.target.closest('.grid > article.card');
+      if (card && !card.contains(e.relatedTarget)) {
+        card.style.removeProperty('--rx');
+        card.style.removeProperty('--ry');
+      }
+    });
+  }
+
+  // Scroll reveal for sections that are below the fold
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => { if (en.isIntersecting) { en.target.classList.add('in'); io.unobserve(en.target); } });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.related, footer').forEach((el) => { el.classList.add('reveal'); io.observe(el); });
+  }
+
+  // Typing animation in the search placeholder
+  const search = document.getElementById('search');
+  if (search) {
+    const words = ['headphones', 'sneakers', 'coffee mugs', 'books', 'yoga mats', 'desk lamps'];
+    let w = 0, c = 0, del = false;
+    (function tick() {
+      if (document.activeElement !== search && !search.value) {
+        const word = words[w];
+        c += del ? -1 : 1;
+        search.placeholder = 'Search ' + word.slice(0, c) + (c % 2 ? '|' : ' ');
+        if (!del && c === word.length) { del = true; return setTimeout(tick, 1300); }
+        if (del && c === 0) { del = false; w = (w + 1) % words.length; }
+      } else {
+        search.placeholder = 'Search products...';
+      }
+      setTimeout(tick, del ? 45 : 90);
+    })();
+  }
+
+  // Soft fade-out when moving to another page of the shop
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('a[href]');
+    if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || a.target) return;
+    const href = a.getAttribute('href');
+    if (!/^[A-Za-z0-9_-]+\.html(\?|$)/.test(href)) return;
+    e.preventDefault();
+    document.body.classList.add('leaving');
+    setTimeout(() => { window.location.href = href; }, 180);
+  });
+  window.addEventListener('pageshow', () => document.body.classList.remove('leaving'));
+}
+
 function initPage() {
   renderNavbar();
+  initEffects();
+  // Navbar gets a soft shadow once the page is scrolled
+  const nav = document.getElementById('navbar');
+  if (nav) {
+    const onScroll = () => nav.classList.toggle('scrolled', window.scrollY > 4);
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
   const year = document.getElementById('year');
   if (year) year.textContent = new Date().getFullYear();
 }

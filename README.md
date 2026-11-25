@@ -14,6 +14,7 @@ A full-stack e-commerce web app built for the **CodeAlpha Full Stack Development
 - Order history and order details with a status timeline
 - Admin dashboard: add, edit and delete products, and update order statuses
 - Responsive design for phones, tablets and desktops
+- Smooth animations (animated hero, staggered product cards, hover effects, cart badge pop, order timeline, success checkmark) that switch off automatically for users who prefer reduced motion
 
 ## Tech stack
 | Layer | Technology |
@@ -91,6 +92,7 @@ This is for demo data only. Set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` bef
 - Stock is reserved with atomic conditional updates, and restored if an order fails.
 - Admin routes are protected on the server, not only hidden in the UI.
 - All user-controlled text is escaped before being rendered in the browser.
+- Cancelling an order returns its items to stock (cancelled orders can't be reopened).
 
 ## Screenshots
 _Add 2 or 3 screenshots here (home page, cart, admin dashboard)._

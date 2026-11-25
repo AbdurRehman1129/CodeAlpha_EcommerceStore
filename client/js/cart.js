@@ -2,6 +2,7 @@
 (() => {
   const root = document.getElementById('cart-root');
   let notices = [];
+  let firstRender = true;
 
   function totals(cart) {
     return {
@@ -40,6 +41,9 @@
   function render() {
     const cart = getCart();
     updateCartBadge();
+    // entrance animation only on the first paint, not on every quantity click
+    root.classList.toggle('enter', firstRender);
+    firstRender = false;
 
     if (!cart.length) {
       root.innerHTML = noticesHTML() +
@@ -83,8 +87,11 @@
   }
 
   function removeItem(id) {
-    saveCart(getCart().filter((i) => i.productId !== id));
-    render();
+    const row = root.querySelector('.cart-item[data-id="' + id + '"]');
+    const done = () => { saveCart(getCart().filter((i) => i.productId !== id)); render(); };
+    if (!row || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return done();
+    row.classList.add('removing');
+    setTimeout(done, 260);
   }
 
   root.addEventListener('click', (e) => {

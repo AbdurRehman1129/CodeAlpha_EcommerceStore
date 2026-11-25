@@ -18,7 +18,13 @@ const pickProductFields = (body) => {
 // GET /api/products?search=&category=&minPrice=&maxPrice=&sort=&page=&limit=
 router.get('/', async (req, res, next) => {
   try {
-    const { search, category, minPrice, maxPrice, sort } = req.query;
+    // Query params can be arrays/objects if someone crafts the URL; only accept plain strings
+    const str = (v) => (typeof v === 'string' ? v : '');
+    const search = str(req.query.search);
+    const category = str(req.query.category);
+    const minPrice = str(req.query.minPrice);
+    const maxPrice = str(req.query.maxPrice);
+    const sort = str(req.query.sort);
     const page = Math.max(parseInt(req.query.page) || 1, 1);
     const limit = Math.min(Math.max(parseInt(req.query.limit) || 12, 1), 50);
 
@@ -35,6 +41,10 @@ router.get('/', async (req, res, next) => {
       filter.price = {};
       if (minPrice && !isNaN(minPrice)) filter.price.$gte = Number(minPrice);
       if (maxPrice && !isNaN(maxPrice)) filter.price.$lte = Number(maxPrice);
+      // Min bigger than max would always return nothing, so swap them
+      if (filter.price.$gte !== undefined && filter.price.$lte !== undefined && filter.price.$gte > filter.price.$lte) {
+        [filter.price.$gte, filter.price.$lte] = [filter.price.$lte, filter.price.$gte];
+      }
       if (Object.keys(filter.price).length === 0) delete filter.price;
     }
 
@@ -45,6 +55,9 @@ router.get('/', async (req, res, next) => {
       newest: { createdAt: -1 },
     };
     const sortBy = sortOptions[sort] || sortOptions.newest;
+
+    // Stable tie-breaker so pagination never repeats/skips items with equal sort values
+    sortBy._id = 1;
 
     const total = await Product.countDocuments(filter);
     const products = await Product.find(filter)
