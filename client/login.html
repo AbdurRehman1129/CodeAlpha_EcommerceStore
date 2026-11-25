@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login - CodeShop</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="navbar"></header>
+
+  <main class="container">
+    <div class="auth-wrap">
+      <div class="auth-card">
+        <h1>Welcome back</h1>
+        <p class="sub">Log in to place orders and see your order history.</p>
+
+        <div id="form-alert" class="alert error" role="alert" hidden></div>
+
+        <form data-auth="login" novalidate>
+          <div class="field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com">
+          </div>
+          <div class="field">
+            <label for="password">Password</label>
+            <div class="pw-field">
+              <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Your password">
+              <button type="button" class="pw-toggle">Show</button>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-primary btn-lg">Log in</button>
+        </form>
+
+        <p class="auth-alt">New here? <a id="alt-link" href="register.html">Create an account</a></p>
+      </div>
+    </div>
+  </main>
+
+  <footer><div class="container">&copy; <span id="year"></span> CodeShop. Built for the CodeAlpha internship.</div></footer>
+
+  <script src="js/api.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

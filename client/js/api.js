@@ -41,13 +41,36 @@ async function api(path, options = {}) {
   let data = {};
   try { data = await res.json(); } catch (err) { /* empty body */ }
 
-  if (!res.ok) throw new Error(data.message || 'Request failed (' + res.status + ')');
+  if (!res.ok) {
+    // Token expired or invalid on a protected request: clear it and send the user to log in
+    if (res.status === 401 && token && !path.startsWith('/auth/')) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      const here = window.location.pathname.split('/').pop() || 'index.html';
+      window.location.href = 'login.html?next=' + encodeURIComponent(here);
+      throw new Error('Your session expired. Please log in again.');
+    }
+    throw new Error(data.message || 'Request failed (' + res.status + ')');
+  }
   return data;
 }
 
-/* ---------- auth state (login/register pages come on Day 4) ---------- */
+/* ---------- auth state ---------- */
 function getUser() {
   try { return JSON.parse(localStorage.getItem('user')); } catch (err) { return null; }
+}
+
+function saveSession(data) {
+  localStorage.setItem('token', data.token);
+  localStorage.setItem('user', JSON.stringify(data.user));
+}
+
+// Call at the top of pages that need a logged-in user (e.g. checkout)
+function requireLogin() {
+  if (localStorage.getItem('token')) return true;
+  const here = window.location.pathname.split('/').pop() || 'index.html';
+  window.location.replace('login.html?next=' + encodeURIComponent(here));
+  return false;
 }
 
 function logout() {
