@@ -17,6 +17,18 @@ function money(n) {
   return '$' + Number(n).toFixed(2);
 }
 
+function formatDate(iso) {
+  return new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+function shortId(id) {
+  return String(id).slice(-8).toUpperCase();
+}
+
+function statusBadge(status) {
+  return '<span class="status status-' + esc(String(status).toLowerCase()) + '">' + esc(status) + '</span>';
+}
+
 function debounce(fn, ms) {
   let timer;
   return (...args) => {
@@ -206,7 +218,7 @@ function renderNavbar() {
         '<a href="index.html">Shop</a>' +
         '<a href="cart.html" class="cart-link">Cart <span id="cart-badge" class="badge">0</span></a>' +
         (user
-          ? '<a href="orders.html">My Orders</a><span class="nav-user">Hi, ' + esc(firstName) + '</span>' +
+          ? (user.role === 'admin' ? '<a href="admin.html">Admin</a>' : '') + '<a href="orders.html">My Orders</a><span class="nav-user">Hi, ' + esc(firstName) + '</span>' +
             '<button id="logout-btn" class="btn btn-ghost btn-sm">Logout</button>'
           : '<a href="login.html">Login</a><a href="register.html" class="btn btn-primary btn-sm">Sign up</a>') +
       '</nav>' +

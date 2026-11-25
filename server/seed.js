@@ -1,6 +1,7 @@
 // Run with:  node seed.js
 // Wipes the products collection, inserts sample products,
-// and creates an admin account (admin@shop.com / admin123) for testing.
+// and creates an admin account for testing.
+// Defaults: admin@shop.com / admin123. Override with ADMIN_EMAIL and ADMIN_PASSWORD in .env
 require('dotenv').config();
 const dns = require('dns');
 dns.setServers(['8.8.8.8', '1.1.1.1']);
@@ -44,14 +45,16 @@ const products = [
     const inserted = await Product.insertMany(products);
     console.log(`Inserted ${inserted.length} products`);
 
-    await User.deleteOne({ email: 'admin@shop.com' });
+    const adminEmail = (process.env.ADMIN_EMAIL || 'admin@shop.com').toLowerCase();
+    const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
+    await User.deleteOne({ email: adminEmail });
     await User.create({
       name: 'Admin',
-      email: 'admin@shop.com',
-      password: 'admin123',
+      email: adminEmail,
+      password: adminPassword,
       role: 'admin',
     });
-    console.log('Admin user ready: admin@shop.com / admin123');
+    console.log('Admin user ready: ' + adminEmail + ' / ' + (process.env.ADMIN_PASSWORD ? '(from .env)' : adminPassword));
   } catch (err) {
     console.error('Seed failed:', err.message);
     process.exitCode = 1;
