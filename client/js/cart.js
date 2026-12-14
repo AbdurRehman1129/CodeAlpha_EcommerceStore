@@ -94,7 +94,7 @@
     setTimeout(done, 260);
   }
 
-  root.addEventListener('click', (e) => {
+  root.addEventListener('click', async (e) => {
     const row = e.target.closest('.cart-item');
     if (row) {
       const id = row.dataset.id;
@@ -106,7 +106,7 @@
     }
 
     if (e.target.id === 'clear-cart') {
-      if (confirm('Remove all items from your cart?')) {
+      if (await confirmDialog('All items will be removed from your cart.', { title: 'Clear your cart?', confirmText: 'Clear cart', danger: true })) {
         saveCart([]);
         notices = [];
         render();

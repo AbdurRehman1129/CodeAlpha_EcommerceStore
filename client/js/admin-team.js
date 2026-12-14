@@ -94,7 +94,7 @@
 
         if (e.target.closest('[data-toggle]')) {
           const suspend = u.active;
-          if (suspend && !confirm('Suspend ' + u.name + '? They will be logged out and unable to sign in.')) return;
+          if (suspend && !(await confirmDialog(u.name + ' will be logged out and unable to sign in until you reactivate the account.', { title: 'Suspend ' + u.name + '?', confirmText: 'Suspend', danger: true }))) return;
           try {
             await api('/admin/users/' + encodeURIComponent(u.id), { method: 'PUT', body: JSON.stringify({ active: !suspend }) });
             toast(suspend ? 'Account suspended' : 'Account reactivated');
@@ -103,7 +103,7 @@
         }
 
         if (e.target.closest('[data-delete]')) {
-          if (!confirm('Permanently delete ' + u.name + ' (' + u.email + ')? Their past orders stay on record. This cannot be undone.')) return;
+          if (!(await confirmDialog(u.name + ' (' + u.email + ') will be removed for good. Their past orders stay on record. This cannot be undone.', { title: 'Delete this customer?', confirmText: 'Delete', danger: true }))) return;
           try {
             await api('/admin/users/' + encodeURIComponent(u.id), { method: 'DELETE' });
             toast('Account deleted');
@@ -284,18 +284,20 @@
 
         if (e.target.closest('[data-toggle]')) {
           const suspend = u.active;
-          if (suspend && !confirm('Suspend ' + u.name + '? They will be logged out and unable to sign in.')) return;
+          if (suspend && !(await confirmDialog(u.name + ' will be logged out and unable to sign in until you reactivate the account.', { title: 'Suspend ' + u.name + '?', confirmText: 'Suspend', danger: true }))) return;
           patch(u.id, { active: !suspend }, suspend ? 'Account suspended' : 'Account reactivated');
         } else if (e.target.closest('[data-demote]')) {
-          if (!confirm('Remove admin access from ' + u.name + '? They will become a regular customer.')) return;
+          if (!(await confirmDialog(u.name + ' will become a regular customer and lose access to the admin panel.', { title: 'Remove admin access?', confirmText: 'Remove access', danger: true }))) return;
           patch(u.id, { roleId: null }, u.name + ' is now a customer');
         } else if (e.target.closest('[data-reset]')) {
-          const pw = prompt('New password for ' + u.name + ' (at least 6 characters):');
+          const pw = await promptDialog('Choose a new password for ' + u.name + '. Share it with them privately.', {
+            title: 'Reset password', confirmText: 'Reset password', placeholder: 'At least 6 characters',
+            validate: (v) => (v.length < 6 ? 'Password must be at least 6 characters.' : null),
+          });
           if (pw === null) return;
-          if (pw.length < 6) return toast('Password must be at least 6 characters', 'error');
           patch(u.id, { newPassword: pw }, 'Password reset');
         } else if (e.target.closest('[data-delete]')) {
-          if (!confirm('Permanently delete ' + u.name + ' (' + u.email + ')? This cannot be undone.')) return;
+          if (!(await confirmDialog(u.name + ' (' + u.email + ') will be removed for good. This cannot be undone.', { title: 'Delete this staff account?', confirmText: 'Delete', danger: true }))) return;
           try {
             await api('/admin/users/' + encodeURIComponent(u.id), { method: 'DELETE' });
             toast('Account deleted');
@@ -415,7 +417,7 @@
         if (!role) return;
         if (e.target.closest('[data-edit]')) return openForm(role);
         if (e.target.closest('[data-delete]')) {
-          if (!confirm('Delete the "' + role.name + '" role? This cannot be undone.')) return;
+          if (!(await confirmDialog('The "' + role.name + '" role will be deleted. This cannot be undone.', { title: 'Delete role?', confirmText: 'Delete', danger: true }))) return;
           try {
             await api('/admin/roles/' + encodeURIComponent(role.id), { method: 'DELETE' });
             toast('Role deleted');

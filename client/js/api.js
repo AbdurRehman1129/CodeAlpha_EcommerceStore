@@ -174,6 +174,89 @@ function toast(message, type = 'success') {
   }, 2500);
 }
 
+/* ---------- in-page dialogs (replace the browser's confirm() / prompt()) ---------- */
+// confirmDialog('Delete it?', { title, confirmText, danger })  -> Promise<boolean>
+// promptDialog('New password', { title, confirmText, type, placeholder, validate })  -> Promise<string|null>
+function openDialog({ title, message, confirmText, cancelText, danger, input }) {
+  return new Promise((resolve) => {
+    const previous = document.activeElement;
+    const overlay = document.createElement('div');
+    overlay.className = 'dlg-overlay';
+    overlay.innerHTML =
+      '<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlg-title" aria-describedby="dlg-msg">' +
+        '<h3 id="dlg-title"></h3><p id="dlg-msg"></p>' +
+        (input ? '<input class="dlg-input" autocomplete="off"><div class="dlg-error" role="alert" hidden></div>' : '') +
+        '<div class="dlg-actions"><button type="button" class="btn btn-ghost" data-cancel></button>' +
+        '<button type="button" class="btn ' + (danger ? 'btn-solid-danger' : 'btn-primary') + '" data-ok></button></div>' +
+      '</div>';
+    // text is set via textContent so nothing from the page can inject HTML
+    overlay.querySelector('#dlg-title').textContent = title;
+    overlay.querySelector('#dlg-msg').textContent = message || '';
+    overlay.querySelector('[data-cancel]').textContent = cancelText;
+    overlay.querySelector('[data-ok]').textContent = confirmText;
+    if (!message) overlay.querySelector('#dlg-msg').hidden = true;
+
+    const field = overlay.querySelector('.dlg-input');
+    const err = overlay.querySelector('.dlg-error');
+    if (field) { field.type = input.type || 'text'; field.placeholder = input.placeholder || ''; }
+
+    const close = (result) => {
+      document.removeEventListener('keydown', onKey, true);
+      overlay.classList.remove('show');
+      setTimeout(() => overlay.remove(), 150);
+      document.body.classList.remove('dlg-open');
+      if (previous && previous.focus) previous.focus();
+      resolve(result);
+    };
+    const submit = () => {
+      if (!field) return close(true);
+      const msg = input.validate ? input.validate(field.value) : null;
+      if (msg) { err.textContent = msg; err.hidden = false; field.focus(); return; }
+      close(field.value);
+    };
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); close(field ? null : false); }
+      else if (e.key === 'Enter' && e.target.tagName !== 'BUTTON') { e.preventDefault(); submit(); }
+      else if (e.key === 'Tab') { // keep focus inside the dialog
+        const f = [...overlay.querySelectorAll('input, button')];
+        const first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    };
+    overlay.querySelector('[data-ok]').addEventListener('click', submit);
+    overlay.querySelector('[data-cancel]').addEventListener('click', () => close(field ? null : false));
+    overlay.addEventListener('mousedown', (e) => { if (e.target === overlay) close(field ? null : false); });
+    document.addEventListener('keydown', onKey, true);
+
+    document.body.appendChild(overlay);
+    document.body.classList.add('dlg-open');
+    requestAnimationFrame(() => overlay.classList.add('show'));
+    (field || overlay.querySelector(danger ? '[data-cancel]' : '[data-ok]')).focus();
+  });
+}
+
+function confirmDialog(message, opts = {}) {
+  return openDialog({
+    title: opts.title || 'Are you sure?',
+    message,
+    confirmText: opts.confirmText || 'Confirm',
+    cancelText: opts.cancelText || 'Cancel',
+    danger: !!opts.danger,
+  });
+}
+
+function promptDialog(message, opts = {}) {
+  return openDialog({
+    title: opts.title || 'Enter a value',
+    message,
+    confirmText: opts.confirmText || 'Save',
+    cancelText: opts.cancelText || 'Cancel',
+    danger: !!opts.danger,
+    input: { type: opts.type, placeholder: opts.placeholder, validate: opts.validate },
+  });
+}
+
 /* ---------- product card (used on listing + related products) ---------- */
 function productCardHTML(p) {
   const out = p.stock <= 0;

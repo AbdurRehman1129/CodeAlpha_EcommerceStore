@@ -97,7 +97,7 @@
     if (e.target.closest('[data-edit]')) return openForm(product);
 
     if (e.target.closest('[data-delete]')) {
-      if (!confirm('Delete "' + product.name + '"? This cannot be undone.')) return;
+      if (!(await confirmDialog('"' + product.name + '" will be removed from the store. This cannot be undone.', { title: 'Delete product?', confirmText: 'Delete', danger: true }))) return;
       try {
         await api('/products/' + encodeURIComponent(product._id), { method: 'DELETE' });
         toast('Product deleted');
