@@ -17,7 +17,10 @@
   try { saved = JSON.parse(localStorage.getItem('lastAddress')) || {}; } catch (err) { saved = {}; }
 
   const total = cart.reduce((s, i) => s + i.price * i.quantity, 0);
-  const val = (key, fallback) => esc(saved[key] || fallback || '');
+  // Profile details (set on the Profile page) come first, then the address from the last order
+  const pa = user.address || {};
+  const prof = { fullName: user.name, phone: user.phone, city: pa.city, address: pa.street, postalCode: pa.postalCode };
+  const val = (key) => esc(prof[key] || saved[key] || '');
 
   root.innerHTML = `
     <form id="checkout-form" class="cart-layout" novalidate>

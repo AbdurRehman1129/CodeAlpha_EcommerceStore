@@ -225,12 +225,54 @@ function bindAddToCart(container, lookup) {
   });
 }
 
+/* ---------- avatar ---------- */
+function initials(name) {
+  const parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '?';
+  return ((parts[0][0] || '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase();
+}
+
+// size: 'sm' | 'md' | 'xl'  (styles live in style.css)
+function avatarHTML(user, size) {
+  user = user || {};
+  const cls = 'avatar av-' + esc(user.avatarColor || 'indigo') + ' avatar-' + (size || 'sm');
+  if (user.avatar) {
+    return '<span class="' + cls + '"><img src="' + esc(user.avatar) + '" alt=""></span>';
+  }
+  return '<span class="' + cls + '">' + esc(initials(user.name)) + '</span>';
+}
+
+// Save a fresh user object (e.g. after a profile update) and redraw the navbar
+function updateStoredUser(user) {
+  localStorage.setItem('user', JSON.stringify(user));
+  renderNavbar();
+}
+
 /* ---------- navbar ---------- */
 function renderNavbar() {
   const el = document.getElementById('navbar');
   if (!el) return;
   const user = getUser();
   const firstName = user && user.name ? user.name.split(' ')[0] : '';
+
+  const userMenu = user
+    ? '<div class="user-menu" id="user-menu">' +
+        '<button type="button" class="user-chip" id="user-chip" aria-haspopup="true" aria-expanded="false">' +
+          avatarHTML(user, 'sm') +
+          '<span class="user-chip-name">' + esc(firstName) + '</span>' +
+          '<svg class="chev" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+        '</button>' +
+        '<div class="user-dropdown" id="user-dropdown" role="menu">' +
+          '<div class="ud-head">' + avatarHTML(user, 'md') +
+            '<div class="ud-who"><strong>' + esc(user.name) + '</strong><span>' + esc(user.email) + '</span></div></div>' +
+          '<a href="profile.html" role="menuitem"><i>&#128100;</i> My Profile</a>' +
+          '<a href="profile.html#security" role="menuitem"><i>&#128274;</i> Password &amp; security</a>' +
+          '<a href="orders.html" role="menuitem"><i>&#128230;</i> My Orders</a>' +
+          (user.role === 'admin' ? '<a href="admin.html" role="menuitem"><i>&#9881;</i> Admin panel</a>' : '') +
+          '<button type="button" id="logout-btn" role="menuitem" class="ud-logout"><i>&#8617;</i> Logout</button>' +
+        '</div>' +
+      '</div>'
+    : '';
 
   el.innerHTML =
     '<div class="container nav-inner">' +
@@ -239,14 +281,26 @@ function renderNavbar() {
         '<a href="index.html">Shop</a>' +
         '<a href="cart.html" class="cart-link">Cart <span id="cart-badge" class="badge">0</span></a>' +
         (user
-          ? (user.role === 'admin' ? '<a href="admin.html">Admin</a>' : '') + '<a href="orders.html">My Orders</a><span class="nav-user">Hi, ' + esc(firstName) + '</span>' +
-            '<button id="logout-btn" class="btn btn-ghost btn-sm">Logout</button>'
+          ? '<a href="orders.html">My Orders</a>' + userMenu
           : '<a href="login.html">Login</a><a href="register.html" class="btn btn-primary btn-sm">Sign up</a>') +
       '</nav>' +
     '</div>';
 
   const logoutBtn = document.getElementById('logout-btn');
   if (logoutBtn) logoutBtn.addEventListener('click', logout);
+
+  // dropdown open / close
+  const menu = document.getElementById('user-menu');
+  if (menu) {
+    const chip = document.getElementById('user-chip');
+    const setOpen = (open) => {
+      menu.classList.toggle('open', open);
+      chip.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    chip.addEventListener('click', (e) => { e.stopPropagation(); setOpen(!menu.classList.contains('open')); });
+    document.addEventListener('click', (e) => { if (!menu.contains(e.target)) setOpen(false); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setOpen(false); });
+  }
   updateCartBadge();
 }
 
