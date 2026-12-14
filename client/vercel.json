@@ -1,5 +1,5 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://codealpha-ecommercestore-navf.onrender.com" }
+    { "source": "/api/:path*", "destination": "https://codealpha-ecommercestore-navf.onrender.com/api/:path*" }
   ]
 }
