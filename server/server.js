@@ -11,6 +11,8 @@ const mongoose = require('mongoose');
 const authRoutes = require('./routes/auth');
 const productRoutes = require('./routes/products');
 const orderRoutes = require('./routes/orders');
+const adminRoutes = require('./routes/admin');
+const { bootstrapAccess } = require('./lib/bootstrap');
 
 if (!process.env.MONGO_URI || !process.env.JWT_SECRET) {
   console.error('Missing MONGO_URI or JWT_SECRET. Copy .env.example to .env and fill in your values.');
@@ -29,6 +31,7 @@ app.get('/api/health', (req, res) => {
 app.use('/api/auth', authRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/orders', orderRoutes);
+app.use('/api/admin', adminRoutes);
 
 // Serve the frontend (../client) from the same server
 app.use(express.static(path.join(__dirname, '..', 'client')));
@@ -49,11 +52,12 @@ const PORT = process.env.PORT || 5000;
 
 mongoose
   .connect(process.env.MONGO_URI)
-  .then(() => {
+  .then(async () => {
     console.log('MongoDB connected');
+    await bootstrapAccess(); // makes sure roles exist and upgrades old admin accounts
     app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));
   })
   .catch((err) => {
-    console.error('MongoDB connection failed:', err.message);
+    console.error('Startup failed:', err.message);
     process.exit(1);
   });

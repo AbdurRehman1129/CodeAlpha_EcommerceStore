@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { AVATAR_COLORS } = require('../models/User');
 const { protect } = require('../middleware/auth');
+const { permissionsOf, isSuperAdmin } = require('../lib/permissions');
 
 const router = express.Router();
 
@@ -16,6 +17,12 @@ const userResponse = (user) => ({
   name: user.name,
   email: user.email,
   role: user.role,
+  // staff only: which role they hold and what it allows (customers get null / [])
+  staffRole: user.role === 'admin' && user.staffRole && user.staffRole.name
+    ? { id: user.staffRole._id, name: user.staffRole.name }
+    : null,
+  isSuperAdmin: isSuperAdmin(user),
+  permissions: permissionsOf(user),
   phone: user.phone || '',
   dateOfBirth: user.dateOfBirth ? new Date(user.dateOfBirth).toISOString().slice(0, 10) : '',
   gender: user.gender || '',
@@ -78,9 +85,12 @@ router.post('/login', async (req, res, next) => {
       return res.status(400).json({ message: 'Email and password are required' });
     }
 
-    const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password');
+    const user = await User.findOne({ email: email.trim().toLowerCase() }).select('+password').populate('staffRole');
     if (!user || !(await user.comparePassword(password))) {
       return res.status(401).json({ message: 'Invalid email or password' });
+    }
+    if (user.active === false) {
+      return res.status(403).json({ message: 'This account has been suspended. Contact the store owner.' });
     }
 
     res.json({ token: signToken(user._id), user: userResponse(user) });
@@ -103,7 +113,7 @@ router.put('/profile', protect, async (req, res, next) => {
     const has = (key) => Object.prototype.hasOwnProperty.call(body, key);
     const fail = (message) => res.status(400).json({ message });
 
-    const user = await User.findById(req.user._id).select('+password');
+    const user = await User.findById(req.user._id).select('+password').populate('staffRole');
     if (!user) return res.status(401).json({ message: 'User no longer exists' });
 
     // ----- name -----

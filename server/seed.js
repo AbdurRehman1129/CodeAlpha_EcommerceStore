@@ -1,6 +1,8 @@
 // Run with:  node seed.js
-// Wipes the products collection, inserts sample products,
-// and creates an admin account for testing.
+// Wipes the products collection, inserts sample products, makes sure the
+// roles exist (Super Admin, Manager, ...) and creates the FIRST Super Admin account.
+// After that, the Super Admin adds more staff and manages roles from the admin panel
+// (Admin > Staff / Roles), so you normally never need to touch this file again.
 // Defaults: admin@shop.com / admin123. Override with ADMIN_EMAIL and ADMIN_PASSWORD in .env
 require('dotenv').config();
 const dns = require('dns');
@@ -9,6 +11,7 @@ dns.setServers(['8.8.8.8', '1.1.1.1']);
 const mongoose = require('mongoose');
 const Product = require('./models/Product');
 const User = require('./models/User');
+const { ensureRoles } = require('./lib/bootstrap');
 
 const img = (seed) => `https://picsum.photos/seed/${seed}/600/600`;
 
@@ -45,6 +48,8 @@ const products = [
     const inserted = await Product.insertMany(products);
     console.log(`Inserted ${inserted.length} products`);
 
+    const superRole = await ensureRoles();
+
     const adminEmail = (process.env.ADMIN_EMAIL || 'admin@shop.com').toLowerCase();
     const adminPassword = process.env.ADMIN_PASSWORD || 'admin123';
     await User.deleteOne({ email: adminEmail });
@@ -53,8 +58,9 @@ const products = [
       email: adminEmail,
       password: adminPassword,
       role: 'admin',
+      staffRole: superRole._id,
     });
-    console.log('Admin user ready: ' + adminEmail + ' / ' + (process.env.ADMIN_PASSWORD ? '(from .env)' : adminPassword));
+    console.log('Super Admin ready: ' + adminEmail + ' / ' + (process.env.ADMIN_PASSWORD ? '(from .env)' : adminPassword));
   } catch (err) {
     console.error('Seed failed:', err.message);
     process.exitCode = 1;

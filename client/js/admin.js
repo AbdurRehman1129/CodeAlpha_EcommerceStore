@@ -1,32 +1,30 @@
-/* Admin dashboard: manage products and order statuses.
-   (The real protection is on the server: every admin route checks the user's role.) */
+/* Admin dashboard. What each person sees depends on their role's permissions
+   (Products, Orders, Customers, Staff, Roles). The real protection is on the server:
+   every admin route checks the user's permissions. */
 (() => {
   if (!requireLogin()) return;
 
   const root = document.getElementById('admin-root');
-  const user = getUser();
+  let user = getUser();
+
+  const blocked = (title, msg) => {
+    root.innerHTML =
+      '<div class="state error"><h2>' + title + '</h2><p>' + msg + '</p>' +
+      '<a class="btn btn-primary" href="index.html">Back to shop</a></div>';
+  };
 
   if (!user || user.role !== 'admin') {
-    root.innerHTML =
-      '<div class="state error"><h2>Admins only</h2><p>You need an admin account to view this page.</p>' +
-      '<a class="btn btn-primary" href="index.html">Back to shop</a></div>';
+    blocked('Admins only', 'You need a staff account to view this page.');
     return;
   }
 
   const STATUSES = ['Pending', 'Processing', 'Shipped', 'Delivered', 'Cancelled'];
+  let can = (perm) => !!(user.permissions && user.permissions.includes(perm));
   let products = [];
-  let ordersLoaded = false;
 
-  root.innerHTML =
-    '<div class="tabs">' +
-      '<button class="pill active" data-tab="products">Products</button>' +
-      '<button class="pill" data-tab="orders">Orders</button>' +
-    '</div>' +
-    '<div id="tab-products"></div>' +
-    '<div id="tab-orders" hidden></div>';
-
-  const productsEl = document.getElementById('tab-products');
-  const ordersEl = document.getElementById('tab-orders');
+  // Panels are created up front and only added to the page if the user may see them
+  const productsEl = document.createElement('div');
+  const ordersEl = document.createElement('div');
 
   /* ---------------- products ---------------- */
   async function fetchAllProducts() {
@@ -51,15 +49,15 @@
         '<td>' + money(p.price) + '</td>' +
         '<td>' + esc(p.stock) + '</td>' +
         '<td><div class="actions">' +
-          '<button class="btn btn-ghost btn-sm" data-edit>Edit</button>' +
-          '<button class="btn btn-danger btn-sm" data-delete>Delete</button>' +
+          (can('products.edit') ? '<button class="btn btn-ghost btn-sm" data-edit>Edit</button>' : '') +
+          (can('products.delete') ? '<button class="btn btn-danger btn-sm" data-delete>Delete</button>' : '') +
         '</div></td>' +
       '</tr>'
     ).join('');
 
     productsEl.innerHTML =
       '<div class="admin-bar"><h2>Products (' + products.length + ')</h2>' +
-      '<button class="btn btn-primary btn-sm" id="add-product">+ Add product</button></div>' +
+      (can('products.create') ? '<button class="btn btn-primary btn-sm" id="add-product">+ Add product</button>' : '') + '</div>' +
       '<div id="product-form-box" hidden></div>' +
       '<div class="table-wrap"><table><thead><tr><th></th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th></th></tr></thead>' +
       '<tbody>' + (rows || '<tr><td colspan="6">No products yet.</td></tr>') + '</tbody></table></div>';
@@ -159,7 +157,7 @@
           '<td>' + esc(o.user ? o.user.name : 'Deleted user') + '<br><span class="muted">' + esc(o.user ? o.user.email : '') + '</span></td>' +
           '<td>' + esc(formatDate(o.createdAt)) + '</td>' +
           '<td>' + money(o.totalPrice) + '</td>' +
-          '<td><select class="status-select" aria-label="Order status">' +
+          '<td><select class="status-select" aria-label="Order status"' + (can('orders.update') ? '' : ' disabled') + '>' +
             STATUSES.map((s) => '<option' + (s === o.status ? ' selected' : '') + '>' + s + '</option>').join('') +
           '</select></td>' +
           '<td><a class="btn btn-ghost btn-sm" href="order.html?id=' + encodeURIComponent(o._id) + '">View</a></td>' +
@@ -170,7 +168,6 @@
         '<div class="admin-bar"><h2>Orders (' + orders.length + ')</h2></div>' +
         '<div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Date</th><th>Total</th><th>Status</th><th></th></tr></thead>' +
         '<tbody>' + (rows || '<tr><td colspan="6">No orders yet.</td></tr>') + '</tbody></table></div>';
-      ordersLoaded = true;
     } catch (err) {
       ordersEl.innerHTML = '<div class="state error"><h2>Could not load orders</h2><p>' + esc(err.message) + '</p></div>';
     }
@@ -192,20 +189,76 @@
   });
 
   /* ---------------- tabs ---------------- */
-  root.addEventListener('click', (e) => {
-    const tab = e.target.closest('[data-tab]');
-    if (!tab) return;
-    root.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b === tab));
-    productsEl.hidden = tab.dataset.tab !== 'products';
-    ordersEl.hidden = tab.dataset.tab !== 'orders';
-    if (tab.dataset.tab === 'orders' && !ordersLoaded) loadOrders();
-  });
+  // Built-in tabs, then Customers / Staff / Roles from admin-team.js
+  const ctx = {
+    get user() { return user; },
+    can: (p) => can(p),
+  };
+
+  function buildTabs() {
+    return [
+      {
+        id: 'products', label: 'Products', el: productsEl,
+        allowed: () => ['products.view', 'products.create', 'products.edit', 'products.delete'].some(can),
+        init: async () => {
+          productsEl.innerHTML = '<div class="card skeleton"></div>';
+          try { products = await fetchAllProducts(); renderProducts(); }
+          catch (err) { productsEl.innerHTML = '<div class="state error"><h2>Could not load products</h2><p>' + esc(err.message) + '</p></div>'; }
+        },
+      },
+      {
+        id: 'orders', label: 'Orders', el: ordersEl,
+        allowed: () => can('orders.view'),
+        init: () => loadOrders(),
+      },
+      ...(window.AdminTabs || []).map((t) => ({
+        id: t.id, label: t.label, el: document.createElement('div'),
+        allowed: () => t.allowed(can),
+        init: function () { return t.init(this.el, ctx); },
+      })),
+    ].filter((t) => t.allowed());
+  }
+
+  function render() {
+    const tabs = buildTabs();
+    if (!tabs.length) {
+      blocked('No access yet', 'Your role (' + esc((user.staffRole && user.staffRole.name) || 'staff') + ') has no admin permissions. Ask the store owner to update it.');
+      return;
+    }
+
+    root.innerHTML =
+      '<p class="muted role-line">Signed in as <strong>' + esc(user.name) + '</strong> ' +
+      '<span class="role-chip' + (user.isSuperAdmin ? ' super' : '') + '">' + esc((user.staffRole && user.staffRole.name) || 'Staff') + '</span></p>' +
+      '<div class="tabs" role="tablist">' +
+        tabs.map((t, i) => '<button class="pill' + (i === 0 ? ' active' : '') + '" role="tab" data-tab="' + t.id + '">' + esc(t.label) + '</button>').join('') +
+      '</div>';
+
+    const loaded = new Set();
+    const show = (id) => {
+      root.querySelectorAll('[data-tab]').forEach((b) => b.classList.toggle('active', b.dataset.tab === id));
+      tabs.forEach((t) => {
+        t.el.hidden = t.id !== id;
+        if (t.id === id && !loaded.has(id)) { loaded.add(id); t.init(); }
+      });
+    };
+
+    tabs.forEach((t) => { t.el.hidden = true; root.appendChild(t.el); });
+    root.addEventListener('click', (e) => {
+      const tab = e.target.closest('[data-tab]');
+      if (tab) show(tab.dataset.tab);
+    });
+    show(tabs[0].id);
+  }
 
   /* ---------------- start ---------------- */
-  productsEl.innerHTML = '<div class="card skeleton"></div>';
-  fetchAllProducts()
-    .then((list) => { products = list; renderProducts(); })
-    .catch((err) => {
-      productsEl.innerHTML = '<div class="state error"><h2>Could not load products</h2><p>' + esc(err.message) + '</p></div>';
-    });
+  // Ask the server who we are right now: the role may have changed since login
+  root.innerHTML = '<div class="card skeleton"></div>';
+  api('/auth/me')
+    .then((d) => {
+      user = d.user;
+      updateStoredUser(user); // also refreshes the navbar (admin link, name)
+      if (user.role !== 'admin') return blocked('Admins only', 'Your account no longer has staff access.');
+      render();
+    })
+    .catch((err) => blocked('Could not load the admin panel', esc(err.message)));
 })();

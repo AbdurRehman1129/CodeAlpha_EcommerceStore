@@ -14,7 +14,11 @@ const userSchema = new mongoose.Schema(
       trim: true,
     },
     password: { type: String, required: true, minlength: 6, select: false },
+    // 'user' = customer, 'admin' = staff member (what they may do is decided by staffRole)
     role: { type: String, enum: ['user', 'admin'], default: 'user' },
+    staffRole: { type: mongoose.Schema.Types.ObjectId, ref: 'Role', default: null },
+    // false = suspended: cannot log in and existing tokens stop working immediately
+    active: { type: Boolean, default: true },
 
     /* ---------- profile ---------- */
     phone: { type: String, default: '', trim: true },

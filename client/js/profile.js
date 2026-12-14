@@ -98,7 +98,7 @@
         '<h1>' + esc(user.name) + '</h1>' +
         '<p class="pf-email">' + esc(user.email) + '</p>' +
         '<div class="pf-chips">' +
-          '<span class="chip">' + (user.role === 'admin' ? '\u{1F6E1}\uFE0F Admin' : '\u2728 Member') + '</span>' +
+          '<span class="chip">' + (user.role === 'admin' ? '\u{1F6E1}\uFE0F ' + esc((user.staffRole && user.staffRole.name) || 'Staff') : '\u2728 Member') + '</span>' +
           (user.createdAt ? '<span class="chip">Since ' + esc(memberSince(user.createdAt)) + '</span>' : '') +
         '</div>' +
         (user.bio ? '<p class="pf-bio">&ldquo;' + esc(user.bio) + '&rdquo;</p>' : '') +
@@ -243,7 +243,7 @@
       '</form>' +
       '<h3 class="pf-sub">Account details</h3>' +
       '<dl class="info-list">' +
-        '<div><dt>Account type</dt><dd>' + (user.role === 'admin' ? 'Administrator' : 'Customer') + '</dd></div>' +
+        '<div><dt>Account type</dt><dd>' + (user.role === 'admin' ? esc((user.staffRole && user.staffRole.name) || 'Staff') : 'Customer') + '</dd></div>' +
         '<div><dt>Member since</dt><dd>' + esc(memberSince(user.createdAt) || '-') + '</dd></div>' +
         '<div><dt>Account ID</dt><dd>#' + esc(shortId(user.id)) + '</dd></div>' +
       '</dl>' +

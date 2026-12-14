@@ -2,7 +2,7 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Order = require('../models/Order');
 const Product = require('../models/Product');
-const { protect, adminOnly } = require('../middleware/auth');
+const { protect, requirePermission } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -108,8 +108,8 @@ router.get('/my', protect, async (req, res, next) => {
   }
 });
 
-// GET /api/orders  (admin: all orders)
-router.get('/', protect, adminOnly, async (req, res, next) => {
+// GET /api/orders  (needs orders.view)
+router.get('/', protect, requirePermission('orders.view'), async (req, res, next) => {
   try {
     const orders = await Order.find()
       .populate('user', 'name email')
@@ -120,7 +120,7 @@ router.get('/', protect, adminOnly, async (req, res, next) => {
   }
 });
 
-// GET /api/orders/:id  (owner or admin)
+// GET /api/orders/:id  (owner, or staff with orders.view)
 router.get('/:id', protect, async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -130,7 +130,7 @@ router.get('/:id', protect, async (req, res, next) => {
     if (!order) return res.status(404).json({ message: 'Order not found' });
 
     const isOwner = order.user.equals(req.user._id);
-    if (!isOwner && req.user.role !== 'admin') {
+    if (!isOwner && !req.permissions.includes('orders.view')) {
       return res.status(403).json({ message: 'Not allowed to view this order' });
     }
     res.json({ order });
@@ -139,8 +139,8 @@ router.get('/:id', protect, async (req, res, next) => {
   }
 });
 
-// PUT /api/orders/:id/status  (admin)
-router.put('/:id/status', protect, adminOnly, async (req, res, next) => {
+// PUT /api/orders/:id/status  (needs orders.update)
+router.put('/:id/status', protect, requirePermission('orders.update'), async (req, res, next) => {
   try {
     const { status } = req.body;
     if (!STATUSES.includes(status)) {

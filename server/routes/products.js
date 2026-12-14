@@ -1,7 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const Product = require('../models/Product');
-const { protect, adminOnly } = require('../middleware/auth');
+const { protect, requirePermission } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -95,8 +95,8 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
-// POST /api/products  (admin)
-router.post('/', protect, adminOnly, async (req, res, next) => {
+// POST /api/products  (needs permission)
+router.post('/', protect, requirePermission('products.create'), async (req, res, next) => {
   try {
     const data = pickProductFields(req.body);
     if (!data.name || data.price === undefined || !data.category) {
@@ -112,8 +112,8 @@ router.post('/', protect, adminOnly, async (req, res, next) => {
   }
 });
 
-// PUT /api/products/:id  (admin)
-router.put('/:id', protect, adminOnly, async (req, res, next) => {
+// PUT /api/products/:id  (needs permission)
+router.put('/:id', protect, requirePermission('products.edit'), async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(404).json({ message: 'Product not found' });
@@ -133,8 +133,8 @@ router.put('/:id', protect, adminOnly, async (req, res, next) => {
   }
 });
 
-// DELETE /api/products/:id  (admin)
-router.delete('/:id', protect, adminOnly, async (req, res, next) => {
+// DELETE /api/products/:id  (needs permission)
+router.delete('/:id', protect, requirePermission('products.delete'), async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
       return res.status(404).json({ message: 'Product not found' });
