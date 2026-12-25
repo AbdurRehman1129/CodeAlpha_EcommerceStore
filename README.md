@@ -117,7 +117,9 @@ Rules enforced on the server:
 - Cancelling an order returns its items to stock (cancelled orders can't be reopened).
 
 ## Screenshots
-_Add 2 or 3 screenshots here (home page, cart, admin dashboard)._
+<img width="1918" height="946" alt="image" src="https://github.com/user-attachments/assets/461d78d7-ddf3-4467-8a32-b1f5920e8e8e" />
+
+<img width="959" height="473" alt="image" src="https://github.com/user-attachments/assets/ccc0f138-f936-4ac3-92ba-b753f36b39fa" />
 
 ## Author
 Abdur Rehman - built during the CodeAlpha internship.
