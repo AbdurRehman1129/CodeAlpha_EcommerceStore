@@ -2,9 +2,6 @@
 
 A full-stack e-commerce web app built for the **CodeAlpha Full Stack Development internship (Task 1)**.
 
-**Live demo:** _add your Render link here_
-**Demo video:** _add your LinkedIn video link here_
-
 ## Features
 - Product listing with search, category filter, price range, sorting and pagination
 - Product details page with quantity selector and related products
